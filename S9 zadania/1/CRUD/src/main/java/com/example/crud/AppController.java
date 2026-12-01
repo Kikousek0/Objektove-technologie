@@ -12,7 +12,7 @@ public class AppController {
     @FXML private TableView<produkt> table;
     @FXML private TableColumn<produkt, String> col_name;
     @FXML private TableColumn<produkt, Number> col_quantity;
-    @FXML private TableColumn<produkt, Double> col_price;
+    @FXML private TableColumn<produkt, Number> col_price;
     @FXML private TableColumn<produkt, String> col_category;
     @FXML private ComboBox<Category> combo;
     @FXML private Label status;
@@ -22,7 +22,7 @@ public class AppController {
     private ObservableList<Category> categoryData = FXCollections.observableArrayList();
     private ObservableList<produkt> produktData = FXCollections.observableArrayList();
 
-    private final String URL = "jdbc:mysql://localhost/product";
+    private final String URL = "jdbc:mysql://localhost/products";
     private final String USERNAME = "root";
     private final String PASSWORD = "";
 
@@ -39,12 +39,15 @@ public class AppController {
             produkt p = table.getSelectionModel().getSelectedItem();
             if(p != null) {
                 text2.setText(p.getName());
-                text3.setText(p.getPrice().toString());
+                text3.setText(Double.toString(p.getPrice()));
+                spinner.getValueFactory().setValue(p.getQuantity());
+                combo.setValue(p.getCategory());
             }
         });
+        refreshButt();
     }
 
-    @FXML public void refresh() {
+    @FXML public void refreshButt() {
         try (Connection conn = DriverManager.getConnection(URL, USERNAME, PASSWORD)) {
             categoryData.clear();
             try (Statement st = conn.createStatement();
@@ -82,6 +85,8 @@ public class AppController {
         text1.clear();
         text2.clear();
         text3.clear();
+        spinner.getValueFactory().setValue(0);
+        combo.setValue(null);
     }
 
     @FXML public void addButt() {
@@ -92,15 +97,75 @@ public class AppController {
             ps.setDouble(2, Double.parseDouble(text3.getText()));
             ps.setInt(3, spinner.getValue());
             ps.setInt(4, combo.getValue().getId());
+
+            if(spinner.getValue() == 0) {
+                throw new NumberFormatException();
+            }
             ps.executeUpdate();
-            refresh();
+            refreshButt();
             status.setText("Produkt pridaný");
         } catch (SQLException e) {
             status.setText("Chyba DB: " + e.getMessage());
+        } catch (NumberFormatException e) {
+            status.setText("Chyba: Zadaj platné údaje!");
+        } catch (NullPointerException e) {
+            status.setText("Chyba: Vyber kategóriu!");
+        }
+    }
+
+    @FXML public void saveButt() {
+        produkt selected = table.getSelectionModel().getSelectedItem();
+
+        if(selected == null) {
+            status.setText("Vyber produkt v tabuľke");
+            return;
+        }
+        String sql = "UPDATE product SET name=?, price=?, quantity=?, category_id=?, updated_at=NOW() WHERE id=?";
+
+        try (Connection conn = DriverManager.getConnection(URL, USERNAME, PASSWORD);
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, text2.getText());
+            ps.setDouble(2, Double.parseDouble(text3.getText()));
+            ps.setInt(3, spinner.getValue());
+            ps.setInt(4, combo.getValue().getId());
+            ps.setInt(5, selected.getId());
+            ps.executeUpdate();
+
+            refreshButt();
+            status.setText("Produkt uložený");
+        } catch (SQLException e) {
+            status.setText("Chyba: " + e.getMessage());
         }
     }
 
     @FXML public void delButt() {
+        produkt selected = table.getSelectionModel().getSelectedItem();
 
+        if(selected == null) {
+            status.setText("Vyber produkt v tabuľke");
+            return;
+        }
+        Alert alert = new Alert(
+                Alert.AlertType.CONFIRMATION, "Naozaj zmazať produkt " + selected.getName() + "?",
+                ButtonType.YES,
+                ButtonType.NO
+        );
+
+        alert.setHeaderText("Potvrdenie vymazania");
+
+        if(alert.showAndWait().orElse(ButtonType.NO) != ButtonType.YES) {
+            return;
+        }
+
+        try(Connection conn = DriverManager.getConnection(URL, USERNAME, PASSWORD);
+        PreparedStatement ps = conn.prepareStatement("DELETE FROM product WHERE id=?")) {
+            ps.setInt(1, table.getSelectionModel().getSelectedItem().getId());
+            ps.executeUpdate();
+
+            refreshButt();
+            status.setText("Produkt vymazaný.");
+        } catch (SQLException e) {
+            status.setText("Chyba: " + e.getMessage());
+        }
     }
 }
