@@ -9,10 +9,10 @@ public class Vydaj {
     private SimpleIntegerProperty id = new SimpleIntegerProperty();
     private SimpleDoubleProperty price = new SimpleDoubleProperty();
     private SimpleStringProperty date = new SimpleStringProperty();
-    private SimpleStringProperty shop = new SimpleStringProperty();
-    private SimpleObjectProperty<Category> category;
+    private SimpleObjectProperty<Shop> shop = new SimpleObjectProperty<>();
+    private SimpleObjectProperty<Category> category = new SimpleObjectProperty<>();
 
-    public Vydaj(int id, Double price, String date, String shop, Category category) {
+    public Vydaj(int id, Double price, String date, Shop shop, Category category) {
         this.id.set(id);
         this.price.set(price);
         this.date.set(date);
@@ -56,15 +56,15 @@ public class Vydaj {
         this.date.set(date);
     }
 
-    public String getShop() {
+    public Shop getShop() {
         return shop.get();
     }
 
-    public SimpleStringProperty shopProperty() {
+    public SimpleObjectProperty<Shop> shopProperty() {
         return shop;
     }
 
-    public void setShop(String shop) {
+    public void setShop(Shop shop) {
         this.shop.set(shop);
     }
 
